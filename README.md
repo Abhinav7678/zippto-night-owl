@@ -1,15 +1,113 @@
 # Zippto Night Owl
 
-Analysis of whether Zippto's midnight-to-4 AM delivery service creates or destroys value.
+Reproducible, AI-assisted analysis of late-night delivery economics and a
+randomized free-delivery offer. **Start with [START_HERE.md](START_HERE.md).**
 
-## Planned work
+## Delivery status
 
-- Audit and clean the dataset
-- Calculate unit economics
-- Answer the 12 required questions with SQL
-- Analyse the free-delivery experiment
-- Build a Streamlit dashboard and CFO report
+Code, processed data, SQL, a Streamlit application and a PDF are included.
+The public app has **not** been deployed from this development session.
+Before submitting, publish this repository under your account, deploy the app,
+and verify the app and report without login. Add the actual live URL here then.
+Do not submit a localhost URL.
 
-## Status
+## Results and an important accounting ambiguity
 
-Day 1: repository created, dataset reviewed, and local project prepared for testing.
+- Clean delivered orders: **316,981**.
+- Since launch: **173,726**, of which **29,343** are night orders (**16.89%**).
+- Night/day AOV: **INR 475.08 / INR 575.30**.
+- Primary night/day contribution per order: **INR -24.36 / INR 94.88**.
+- Free-delivery night frequency lift: **14.85%**, but lower variable contribution/user.
+
+The primary model uses `0.22 * (GMV - discount + negative refund GMV) + fee`.
+The supplied cost note explicitly says `0.22 * (GMV - discount) + fee` and does
+not specify how refunds affect contribution. We disclose rather than conceal
+this ambiguity: under the literal note, night margin is **INR -21.52/order**;
+under a full-refund cash-loss stress case, **INR -34.44/order**. These are scenarios,
+not three interchangeable answers. The conclusion about full-cost night losses
+is stable. We cannot certify the organiser's undisclosed answer-key convention.
+
+## Requirement map
+
+| Requirement | Implementation |
+|---|---|
+| M1 | `src/build_analysis.py`; quality audit, sequential reconciliation and input hashes |
+| M2 | `src/economics.py`; full store-night calendar, city/band summaries and sensitivity |
+| M3 | `analysis/answers.sql`; `answers.csv` contains answer, SQL and query result |
+| M4 | `src/extended_analysis.py`; balance, compliance, user-level tests, intervals, novelty |
+| M5 | `app.py`; six KPIs, four filters, city/store/order drill-down and downloads |
+| M6 | First page of `report/Zippto_Night_Owl_Report.pdf`; generated from data |
+| M7 | Report and AI judgment tab; actual AI mistake and verification boundaries |
+| Bonus | Descriptive daytime demand and randomized daytime-spillover comparison |
+
+Forecasting and a data chatbot are not implemented.
+
+## Run (Python 3.12 tested)
+
+```bash
+python -m venv .venv
+```
+
+Activate on Windows PowerShell: `.\.venv\Scripts\Activate.ps1`.
+On macOS/Linux: `source .venv/bin/activate`.
+If activation is blocked, invoke `.venv\Scripts\python.exe` directly on Windows.
+
+```bash
+python -m pip install -r requirements.txt
+python -m pytest -q
+python -m streamlit run app.py
+```
+
+Processed files are included so the dashboard needs no raw-data download.
+Pinned versions are the versions tested in the development environment.
+
+## Reproduce from the original challenge files
+
+Extract the original CSV/JSON files to `data/raw/`, keeping the original names
+(`orders.csv`, not `orders-1.csv`). Raw files are ignored by Git. Then:
+
+```bash
+python src/build_analysis.py --input-dir data/raw --output-dir data/processed
+python report/generate_report.py
+python -m pytest -q
+```
+
+The script verifies dimension keys, sources, duplicate consistency, refund links,
+signs, timing and assignment coverage before writing data. Input SHA-256 hashes
+are in `data/processed/input_checksums.json`. Data provenance is the challenge
+dataset, not generated/mock observations.
+
+For SQL alone, execute `analysis/answers.sql` with DuckDB from the repository root.
+Alternatively: `python -m src.sql_answers`. All twelve queries are reconciled
+against independent pandas calculations in `tests/test_revision.py`.
+
+## Definitions and cautions
+
+- Night: `00:00 <= IST order time < 04:00`. Launch: 28 September 2026.
+- Observation dates: 3 August–22 November 2026 (16 weeks).
+- Refunds use the original order cohort, even if posted after the observation end.
+- No fabricated margin/AOV/on-time/repeat percentages for empty selections: N/A.
+- Filters affect Overview and Unit economics; experiment/answer tabs are fixed.
+- Experiment uses all assigned users, not only purchasers.
+- City and hour-band economics retain empty-store-night costs. Costs of occupied
+  store-nights are allocated before group filtering. Empty-night group costs use
+  assigned-user shares. Allocated group margin is descriptive.
+- Primary experiment economics is variable contribution/user. Shared capacity can
+  cause interference, and fixed costs may not be avoidable. AOV uses user-clustered
+  ratio inference. Confidence intervals are exploratory and not multiplicity-adjusted.
+- Night-user/daytime comparisons are observational; assignment-based daytime
+  comparisons estimate the effect of the waiver, not of becoming a night user.
+- Contribution excludes unlisted overhead: it is not company-wide net profit.
+
+## Validation scope
+
+Tests exercise all 12 SQL answers, accounting reconciliation, IST/launch boundaries,
+synthetic zero-order store-nights, and Streamlit widgets including empty filters.
+PDF inspection checks that the memo fits one page. These are local checks,
+not proof of public availability or agreement with a hidden answer key.
+Hosted secret-scanning, CodeQL and coordinated review tools were unavailable in
+this session; no pass is claimed for those services.
+
+The MIT license covers project code. The supplied challenge data retains its
+original ownership/terms; the license does not relicense third-party data.
+The submitter must review permitted publication and understand the work before submission.

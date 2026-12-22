@@ -1,0 +1,3 @@
+check,p_value,result
+Sample-ratio mismatch,0.33887923920748797,No imbalance detected
+Assignment balance by city,0.4924894781041237,No imbalance detected

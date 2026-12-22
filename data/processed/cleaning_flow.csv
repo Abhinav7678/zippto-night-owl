@@ -1,0 +1,5 @@
+stage,rows_remaining,rows_removed
+Raw events,340249,0
+Unique events,336547,3702
+Non-test events,335647,900
+Delivered orders,316981,18666

@@ -1,0 +1,13 @@
+{
+  "raw_rows": 340249,
+  "duplicate_rows_removed": 3702,
+  "test_rows_removed_after_dedupe": 900,
+  "utc_rows": 102224,
+  "city_values_corrected": 102359,
+  "clean_delivered_orders": 316981,
+  "clean_refunds": 10005,
+  "night_store_nights": 896,
+  "zero_order_store_nights": 0,
+  "total_night_store_cost": 2060800.0,
+  "refund_margin_assumption": "Refunded GMV reduces the 22% retained goods-revenue base; delivery fees remain as recorded."
+}
