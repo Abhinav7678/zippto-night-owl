@@ -5,11 +5,14 @@ randomized free-delivery offer. **Start with [START_HERE.md](START_HERE.md).**
 
 ## Delivery status
 
-Code, processed data, SQL, a Streamlit application and a PDF are included.
-The public app has **not** been deployed from this development session.
-Before submitting, publish this repository under your account, deploy the app,
-and verify the app and report without login. Add the actual live URL here then.
-Do not submit a localhost URL.
+Code, processed data, SQL, a Streamlit dashboard and a PDF report are included.
+
+**Live dashboard:** [Open Zippto Night Owl](https://zippto-night-owl-ony8haxxdpj6mbosugsvdd.streamlit.app)
+
+**Report:** [Download the PDF report](report/Zippto_Night_Owl_Report.pdf)
+
+The dashboard is deployed on Streamlit Community Cloud. Access was verified
+in a fresh incognito session without signing in.
 
 ## Results and an important accounting ambiguity
 
