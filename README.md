@@ -9,7 +9,7 @@ Code, processed data, SQL, a Streamlit dashboard and a PDF report are included.
 
 **Live dashboard:** [Open Zippto Night Owl](https://zippto-night-owl-ony8haxxdpj6mbosugsvdd.streamlit.app)
 
-**Report:** [Download the PDF report](report/Zippto_Night_Owl_Report.pdf)
+**Report:** [View the PDF report](report/Zippto_Night_Owl_Report.pdf)
 
 The dashboard is deployed on Streamlit Community Cloud. Access was verified
 in a fresh incognito session without signing in.
