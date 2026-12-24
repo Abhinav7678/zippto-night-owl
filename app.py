@@ -11,15 +11,24 @@ from src.economics import summarize
 ROOT = Path(__file__).parent
 DATA = ROOT / "data/processed"
 st.set_page_config(page_title="Zippto Night Owl", page_icon="🌙", layout="wide")
+DATA_FILES = (
+    DATA / "orders_analysis.parquet",
+    DATA / "store_night_ledger.parquet",
+    DATA / "experiment_assignment.parquet",
+)
 
 
 @st.cache_data
-def load():
+def load(data_version):
     return (
-        pd.read_parquet(DATA / "orders_analysis.parquet"),
-        pd.read_parquet(DATA / "store_night_ledger.parquet"),
-        pd.read_parquet(DATA / "experiment_assignment.parquet"),
+        pd.read_parquet(DATA_FILES[0]),
+        pd.read_parquet(DATA_FILES[1]),
+        pd.read_parquet(DATA_FILES[2]),
     )
+
+
+def current_data_version():
+    return tuple((path.name, path.stat().st_size, path.stat().st_mtime_ns) for path in DATA_FILES)
 
 
 def csv(name):
@@ -40,7 +49,7 @@ def compact_money(value):
 
 st.title("Zippto Night Owl")
 st.caption("Delivered orders | 28 September–22 November 2026 | Night: 00:00 inclusive–04:00 exclusive IST")
-orders, ledger, assignments = load()
+orders, ledger, assignments = load(current_data_version())
 post = orders.loc[orders.since_launch]
 with st.sidebar:
     st.header("Explore filters")
