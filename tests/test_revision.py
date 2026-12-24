@@ -93,6 +93,7 @@ def test_app_filters_and_empty_selections():
     app = AppTest.from_file(Path("app.py").resolve()).run(timeout=90)
     assert not app.exception
     assert app.metric[0].value == "173,726"
+    assert app.metric[1].value == "INR 97.0M"
     for index, selection in [(0,["Hyderabad"]), (1,["Night"]), (2,[1]), (3,["control"])]:
         app.multiselect[index].set_value(selection).run(timeout=90)
         assert not app.exception

@@ -43,7 +43,7 @@ def compact_money(value):
     if pd.isna(value):
         return "N/A"
     if abs(value) >= 1_000_000:
-        return f"INR {value / 1_000_000:,.2f}M"
+        return f"INR {value / 1_000_000:,.1f}M"
     return money(value)
 
 
