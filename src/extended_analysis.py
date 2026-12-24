@@ -80,9 +80,9 @@ def extend_analysis(orders, assignments, customers, ledger, output):
     for band, frame in post.groupby("hour_band"):
         fixed = ledger.store_cost.sum() if band == "Night" else 0
         for name, adjustment in [
-            ("Refund-adjusted base (primary assumption)", 0.0),
-            ("Literal cost note: no refund adjustment", -0.22*frame.refund_gmv.sum()),
-            ("Full refund cash loss (stress case)", 0.78*frame.refund_gmv.sum()),
+            ("Supplied cost-sheet formula (primary)", 0.0),
+            ("Refund-adjusted goods margin", 0.22*frame.refund_gmv.sum()),
+            ("Full refund cash loss (stress case)", frame.refund_gmv.sum()),
         ]:
             margin = frame.variable_cm.sum() + adjustment - fixed
             sensitivity.append((band, name, margin, margin / len(frame)))

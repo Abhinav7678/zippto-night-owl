@@ -17,6 +17,20 @@ PACKAGING_COST = 7.0
 STORE_NIGHT_COST = 2300.0
 
 
+def validate_delivered_orders(delivered: pd.DataFrame) -> None:
+    required = [
+        "gmv", "discount", "delivery_fee", "promised_minutes", "delivered_minutes"
+    ]
+    missing = delivered[required].isna().sum()
+    if missing.any():
+        details = ", ".join(f"{column}={count}" for column, count in missing[missing.gt(0)].items())
+        raise ValueError(f"Missing required delivered-order values: {details}")
+    if delivered.gmv.le(0).any():
+        raise ValueError("Delivered GMV must be positive")
+    if delivered.delivered_minutes.lt(0).any() or delivered.promised_minutes.le(0).any():
+        raise ValueError("Invalid delivery timing")
+
+
 def parse_created_at_ist(created_at: pd.Series) -> tuple[pd.Series, pd.Series]:
     is_utc = created_at.astype(str).str.endswith("Z")
     parsed = pd.Series(pd.NaT, index=created_at.index, dtype="datetime64[ns]")
@@ -136,10 +150,7 @@ def build_analysis(input_dir: Path, output_dir: Path) -> None:
         raise ValueError("At least one refund does not link to a delivered order.")
     if not refunds.order_id.str.endswith("-R").all() or not refunds.gmv.lt(0).all():
         raise ValueError("Invalid refund identifier or sign")
-    if delivered.delivered_minutes.isna().any() or delivered.gmv.le(0).any():
-        raise ValueError("Invalid delivered duration or GMV")
-    if delivered.delivered_minutes.lt(0).any() or delivered.promised_minutes.le(0).any():
-        raise ValueError("Invalid delivery timing")
+    validate_delivered_orders(delivered)
     linked = refunds.merge(
         delivered[["order_id", "customer_id", "store_id", "created_at_ist"]],
         left_on="base_order_id", right_on="order_id", suffixes=("_refund", "_order"),
@@ -189,10 +200,11 @@ def build_analysis(input_dir: Path, output_dir: Path) -> None:
         raise ValueError("Missing rider cost for at least one order hour.")
     delivered["packaging_cost"] = PACKAGING_COST
 
-    # Refunds reduce retained merchandise revenue. Delivery fees are kept as recorded.
+    # Use the formula stated in the supplied cost sheet. Refund alternatives are
+    # reported separately as sensitivities rather than changing the headline result.
     delivered["net_revenue"] = (
         GOODS_MARGIN
-        * (delivered["gmv"] - delivered["discount"] + delivered["refund_gmv"])
+        * (delivered["gmv"] - delivered["discount"])
         + delivered["delivery_fee"]
     )
     delivered["variable_cm"] = (
@@ -334,6 +346,16 @@ def build_analysis(input_dir: Path, output_dir: Path) -> None:
     experiment_summary = experiment_summary.join(order_group_summary).reset_index()
 
     assignment_counts = assignments["experiment_group"].value_counts()
+    idle_store_cost = store_nights.loc[store_nights.orders.eq(0), "store_cost"].sum()
+    if idle_store_cost:
+        shares = assignment_counts / assignment_counts.sum()
+        experiment_summary["contribution_margin"] -= (
+            experiment_summary["experiment_group"].map(shares) * idle_store_cost
+        )
+        experiment_summary["margin_per_assigned_user"] = (
+            experiment_summary["contribution_margin"]
+            / experiment_summary["assigned_users"]
+        )
     srm_p_value = chisquare(
         assignment_counts, [len(assignments) / 2] * 2
     ).pvalue
@@ -491,6 +513,24 @@ def build_analysis(input_dir: Path, output_dir: Path) -> None:
         city_hour_economics["contribution_margin"]
         / city_hour_economics["orders"]
     )
+    idle_city_cost = (
+        store_nights.loc[store_nights.orders.eq(0)]
+        .groupby("city", as_index=False)["store_cost"].sum()
+    )
+    if len(idle_city_cost):
+        idle_rows = idle_city_cost.rename(columns={"store_cost": "contribution_margin"})
+        idle_rows["hour"] = -1
+        idle_rows["hour_band"] = "Night"
+        idle_rows["orders"] = 0
+        for column in ["gmv", "net_revenue", "rider_cost", "packaging_cost"]:
+            idle_rows[column] = 0.0
+        idle_rows["store_cost"] = idle_rows["contribution_margin"]
+        idle_rows["contribution_margin"] *= -1
+        idle_rows["margin_per_order"] = np.nan
+        city_hour_economics = pd.concat(
+            [city_hour_economics, idle_rows[city_hour_economics.columns]],
+            ignore_index=True,
+        )
 
     export_columns = [
         "order_id",
@@ -554,8 +594,8 @@ def build_analysis(input_dir: Path, output_dir: Path) -> None:
         "zero_order_store_nights": int(store_nights["orders"].eq(0).sum()),
         "total_night_store_cost": float(store_nights["store_cost"].sum()),
         "refund_margin_assumption": (
-            "Refunded GMV reduces the 22% retained goods-revenue base; "
-            "delivery fees remain as recorded."
+            "Primary headline follows the supplied cost-sheet formula: "
+            "22% of (GMV - discount) plus delivery fee. Refund treatments are sensitivities."
         ),
     }
     with (output_dir / "metrics.json").open("w", encoding="utf-8") as file:

@@ -30,6 +30,14 @@ def money(value):
     return "N/A" if pd.isna(value) else f"INR {value:,.2f}"
 
 
+def compact_money(value):
+    if pd.isna(value):
+        return "N/A"
+    if abs(value) >= 1_000_000:
+        return f"INR {value / 1_000_000:,.2f}M"
+    return money(value)
+
+
 st.title("Zippto Night Owl")
 st.caption("Delivered orders | 28 September–22 November 2026 | Night: 00:00 inclusive–04:00 exclusive IST")
 orders, ledger, assignments = load()
@@ -59,7 +67,7 @@ with tabs[0]:
     night_counts = filtered.loc[filtered.is_night].groupby("customer_id").size()
     repeat = f"{100*night_counts.ge(2).mean():.2f}%" if len(night_counts) else "N/A"
     values = [
-        ("Orders", f"{count:,}"), ("Gross GMV", money(filtered.gmv.sum())),
+        ("Orders", f"{count:,}"), ("Gross GMV", compact_money(filtered.gmv.sum())),
         ("AOV", money(filtered.gmv.mean())),
         ("Margin / order", money(total_cm/count) if count else "N/A"),
         ("Night repeat rate", repeat),
@@ -72,13 +80,13 @@ with tabs[0]:
     else:
         weekly = filtered.groupby(["launch_week", "hour_band"]).size().rename("orders").reset_index()
         st.plotly_chart(px.line(weekly, x="launch_week", y="orders", color="hour_band", markers=True,
-                               title="Delivered orders by week"), use_container_width=True)
+                               title="Delivered orders by week"), width="stretch")
     city = summarize(filtered, selected_ledger, ["city"], group_share)
     st.dataframe(city[["city","orders","gmv","aov","contribution_margin","margin_per_order","on_time_pct"]],
-                 hide_index=True, use_container_width=True)
+                 hide_index=True, width="stretch")
     st.subheader("Store drill-down")
     stores = summarize(filtered, selected_ledger, ["city","store_id","hour_band"], group_share)
-    st.dataframe(stores, hide_index=True, use_container_width=True)
+    st.dataframe(stores, hide_index=True, width="stretch")
     choices = sorted(set(filtered.store_id) | set(selected_ledger.store_id))
     store = st.selectbox("Inspect store orders", ["All selected stores"] + choices)
     detail = filtered if store == "All selected stores" else filtered.loc[filtered.store_id.eq(store)]
@@ -88,19 +96,19 @@ with tabs[0]:
 
 with tabs[1]:
     st.subheader("Filtered unit economics")
-    st.dataframe(summary, hide_index=True, use_container_width=True)
+    st.dataframe(summary, hide_index=True, width="stretch")
     st.dataframe(summarize(filtered, selected_ledger, ["city","hour_band"], group_share),
-                 hide_index=True, use_container_width=True)
+                 hide_index=True, width="stretch")
     if len(summary):
         chart = summary.melt(id_vars="hour_band", value_vars=[
             "net_revenue","rider_cost","packaging","store_cost","contribution_margin"],
             var_name="component", value_name="INR")
         st.plotly_chart(px.bar(chart, x="hour_band", y="INR", color="component", barmode="group"),
-                        use_container_width=True)
+                        width="stretch")
     st.markdown("""
-**Primary assumption:** net revenue = 22% × (GMV − discount + negative refund GMV) + delivery fee.
-The cost note explicitly says 22% × (GMV − discount) + fee but does not specify refunds.
-Below, the literal-note and full-cash-loss alternatives are shown, not silently substituted.
+**Primary formula:** net revenue = 22% × (GMV − discount) + delivery fee, exactly
+as stated in the supplied cost sheet. Refund-adjusted goods margin and full-cash-loss
+alternatives are shown below as sensitivities, not silently substituted.
 
 **Fixed costs:** INR 2,300 for every enabled store-night in the calendar. Allocate
 occupied nights across their actual orders before filtering. Empty nights remain
@@ -140,7 +148,7 @@ descriptive. These exploratory intervals are unadjusted for multiple comparisons
     st.plotly_chart(px.scatter(weekly, x="launch_week", y="difference",
         error_y="error_plus", error_y_minus="error_minus",
         title="Weekly difference in orders/user with 95% CIs").add_hline(y=0),
-        use_container_width=True)
+        width="stretch")
     st.dataframe(weekly.drop(columns=["error_plus","error_minus"]), hide_index=True)
     st.dataframe(csv("novelty_test"), hide_index=True)
     st.warning("Late-versus-early comparison uses within-user changes. Declining effects are consistent with novelty, not proof against long-term habit. Shared store capacity may cause interference between groups.")

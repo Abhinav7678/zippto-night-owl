@@ -79,11 +79,11 @@
     "result": [
       {
         "hour_band": "Day",
-        "contribution_margin_per_order": 94.88
+        "contribution_margin_per_order": 97.17
       },
       {
         "hour_band": "Night",
-        "contribution_margin_per_order": -24.36
+        "contribution_margin_per_order": -21.52
       }
     ]
   },
@@ -93,7 +93,7 @@
     "result": [
       {
         "city": "Hyderabad",
-        "margin_per_night_order": -54.67
+        "margin_per_night_order": -52.14
       }
     ]
   },

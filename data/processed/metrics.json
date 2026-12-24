@@ -9,5 +9,5 @@
   "night_store_nights": 896,
   "zero_order_store_nights": 0,
   "total_night_store_cost": 2060800.0,
-  "refund_margin_assumption": "Refunded GMV reduces the 22% retained goods-revenue base; delivery fees remain as recorded."
+  "refund_margin_assumption": "Primary headline follows the supplied cost-sheet formula: 22% of (GMV - discount) plus delivery fee. Refund treatments are sensitivities."
 }

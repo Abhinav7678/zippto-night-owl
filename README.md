@@ -19,16 +19,16 @@ in a fresh incognito session without signing in.
 - Clean delivered orders: **316,981**.
 - Since launch: **173,726**, of which **29,343** are night orders (**16.89%**).
 - Night/day AOV: **INR 475.08 / INR 575.30**.
-- Primary night/day contribution per order: **INR -24.36 / INR 94.88**.
+- Primary night/day contribution per order: **INR -21.52 / INR 97.17**.
 - Free-delivery night frequency lift: **14.85%**, but lower variable contribution/user.
 
-The primary model uses `0.22 * (GMV - discount + negative refund GMV) + fee`.
-The supplied cost note explicitly says `0.22 * (GMV - discount) + fee` and does
-not specify how refunds affect contribution. We disclose rather than conceal
-this ambiguity: under the literal note, night margin is **INR -21.52/order**;
-under a full-refund cash-loss stress case, **INR -34.44/order**. These are scenarios,
-not three interchangeable answers. The conclusion about full-cost night losses
-is stable. We cannot certify the organiser's undisclosed answer-key convention.
+The primary model follows the supplied cost note exactly:
+`0.22 * (GMV - discount) + delivery fee`. The note does not specify how refunds
+affect contribution, so we disclose rather than conceal the ambiguity. Applying
+refunds to the retained goods-margin base gives **INR -24.36/night order**; a
+full-refund cash-loss stress case gives **INR -34.44/night order**. These are
+sensitivities, not interchangeable headline answers. The conclusion about
+full-cost night losses is stable.
 
 ## Requirement map
 
@@ -75,8 +75,9 @@ python report/generate_report.py
 python -m pytest -q
 ```
 
-The script verifies dimension keys, sources, duplicate consistency, refund links,
-signs, timing and assignment coverage before writing data. Input SHA-256 hashes
+The script verifies dimension keys, sources, required delivered-order values,
+duplicate consistency, refund links, signs, timing and assignment coverage before
+writing data. Input SHA-256 hashes
 are in `data/processed/input_checksums.json`. Data provenance is the challenge
 dataset, not generated/mock observations.
 
@@ -88,7 +89,9 @@ against independent pandas calculations in `tests/test_revision.py`.
 
 - Night: `00:00 <= IST order time < 04:00`. Launch: 28 September 2026.
 - Observation dates: 3 August–22 November 2026 (16 weeks).
-- Refunds use the original order cohort, even if posted after the observation end.
+- Refund metrics use the original order cohort, even if posted after the observation end.
+- Headline contribution follows the supplied cost-sheet formula; alternative
+  refund treatments are reported as sensitivity scenarios.
 - No fabricated margin/AOV/on-time/repeat percentages for empty selections: N/A.
 - Filters affect Overview and Unit economics; experiment/answer tabs are fixed.
 - Experiment uses all assigned users, not only purchasers.

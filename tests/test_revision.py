@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.build_analysis import parse_created_at_ist
+from src.build_analysis import parse_created_at_ist, validate_delivered_orders
 from src.economics import summarize
 from src.sql_answers import execute_answers
 
@@ -83,7 +83,7 @@ def test_accounting_reconciles_across_groups():
     assert orders.night_store_cost.sum() == pytest.approx(ledger.store_cost.sum())
     np.testing.assert_allclose(
         orders.contribution_margin,
-        .22*(orders.gmv-orders.discount+orders.refund_gmv)+orders.delivery_fee
+        .22*(orders.gmv-orders.discount)+orders.delivery_fee
         - orders.rider_cost-orders.packaging_cost-orders.night_store_cost)
     assert summarize(orders,ledger,["city"]).contribution_margin.sum() == pytest.approx(orders.contribution_margin.sum())
 
@@ -107,3 +107,16 @@ def test_app_filters_and_empty_selections():
     assert not app.exception
     assert app.metric[0].value == "0"
     assert app.metric[3].value == "N/A"
+
+
+@pytest.mark.parametrize("column", [
+    "gmv", "discount", "delivery_fee", "promised_minutes", "delivered_minutes",
+])
+def test_missing_required_delivered_values_are_rejected(column):
+    frame = pd.DataFrame([{
+        "gmv": 100.0, "discount": 0.0, "delivery_fee": 25.0,
+        "promised_minutes": 10.0, "delivered_minutes": 9.0,
+    }])
+    frame.loc[0, column] = np.nan
+    with pytest.raises(ValueError, match="Missing required delivered-order values"):
+        validate_delivered_orders(frame)

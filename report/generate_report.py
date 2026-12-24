@@ -83,8 +83,8 @@ per assigned user as the economic guardrail and on-time service as a safety
 metric. Higher volume can improve fixed-cost utilisation; do not equate allocated
 loss with the avoidable cost of shutting down.
 
-Refund treatment is ambiguous in the supplied cost note. Nights remain negative
-under all three reported refund scenarios. Fixed store costs may be unavoidable
+The supplied formula is used for the headline result; refund treatment remains
+ambiguous and nights are negative under all three reported scenarios. Fixed store costs may be unavoidable
 short term, shared capacity may create interference, and eight weeks do not
 establish long-term retention. Corporate overhead is outside this contribution
 measure. This is not a recommendation to close every night operation immediately.
@@ -117,10 +117,11 @@ paragraph("Issue counts overlap. All 3,702 repeated IDs agree after normalizatio
           "codes mean no code; non-delivered records have no delivered duration.")
 
 heading("M2. Unit economics")
-paragraph("Primary modelling assumption: net revenue = 0.22 × (GMV - discount + negative "
-          "refund GMV) + delivery fee. Contribution = net revenue - hourly rider cost - "
-          "INR 7 packaging - store cost. The exact cost note omits the refund term; "
-          "sensitivity below exposes that ambiguity. There is no access to the answer key.")
+paragraph("Primary net revenue follows the supplied cost sheet exactly: 0.22 × "
+          "(GMV - discount) + delivery fee. Contribution = net revenue - hourly rider "
+          "cost - INR 7 packaging - store cost. The note does not specify the economic "
+          "treatment of refunds, so the sensitivity table exposes alternatives. There "
+          "is no access to the organiser's answer key.")
 paragraph("Build a calendar of 16 enabled stores × 56 nights, each at INR 2,300, including "
           "zero-order nights. For occupied nights, allocate equally to their orders before "
           "filtering. Empty nights remain costs in selected city/store/week summaries. "
@@ -195,8 +196,9 @@ heading("M5. Dashboard and delivery")
 paragraph("The Streamlit application contains all six metrics, city/hour-band/week/group "
           "filters, store and order drill-down, CSV downloads and the report. Filters "
           "affect Overview and Unit economics. Experiment and required answers intentionally "
-          "remain study-wide. No-order rates are N/A, never a fabricated 0%. Public hosting "
-          "and incognito access must be verified after the user deploys it.")
+          "remain study-wide. No-order rates are N/A, never a fabricated 0%. The app is "
+          "hosted on Streamlit Community Cloud and was verified in a fresh incognito "
+          "session without signing in.")
 heading("M7. AI judgment")
 for block in (OUT/"ai_judgment.md").read_text().split("\n\n"):
     paragraph(" ".join(block.replace("#","").splitlines()))

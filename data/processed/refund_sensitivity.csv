@@ -1,7 +1,7 @@
 hour_band,scenario,margin,margin_per_order
-Day,Refund-adjusted base (primary assumption),13699481.554200001,94.88292634312904
-Day,Literal cost note: no refund adjustment,14030313.759200001,97.17427785265579
-Day,Full refund cash loss (stress case),12526531.009200001,86.75904371844331
-Night,Refund-adjusted base (primary assumption),-714893.0511999999,-24.363325195106153
-Night,Literal cost note: no refund adjustment,-631513.4295999999,-21.521774515216574
+Day,Supplied cost-sheet formula (primary),14030313.7592,97.17427785265578
+Day,Refund-adjusted goods margin,13699481.5542,94.88292634312903
+Day,Full refund cash loss (stress case),12526531.0092,86.75904371844331
+Night,Supplied cost-sheet formula (primary),-631513.4295999999,-21.521774515216574
+Night,Refund-adjusted goods margin,-714893.0511999999,-24.363325195106153
 Night,Full refund cash loss (stress case),-1010511.7096,-34.43791396926013

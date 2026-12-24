@@ -32,7 +32,7 @@ FROM orders
 WHERE since_launch
 GROUP BY hour_band
 ORDER BY hour_band;","[{""hour_band"": ""Day"", ""on_time_pct"": 66.58}, {""hour_band"": ""Night"", ""on_time_pct"": 80.31}]"
-6,Contribution margin per order,Day: INR 94.88; Night: INR -24.36,"-- Q6: Contribution margin per order, including the complete store-night ledger.
+6,Contribution margin per order,Day: INR 97.17; Night: INR -21.52,"-- Q6: Contribution margin per order, including the complete store-night ledger.
 WITH order_economics AS (
     SELECT
         hour_band,
@@ -57,8 +57,8 @@ SELECT
     ) AS contribution_margin_per_order
 FROM order_economics o
 CROSS JOIN fixed_cost f
-ORDER BY o.hour_band;","[{""hour_band"": ""Day"", ""contribution_margin_per_order"": 94.88}, {""hour_band"": ""Night"", ""contribution_margin_per_order"": -24.36}]"
-7,City with most negative night margin per order,Hyderabad: INR -54.67,"-- Q7: City with the most negative contribution margin per night order.
+ORDER BY o.hour_band;","[{""hour_band"": ""Day"", ""contribution_margin_per_order"": 97.17}, {""hour_band"": ""Night"", ""contribution_margin_per_order"": -21.52}]"
+7,City with most negative night margin per order,Hyderabad: INR -52.14,"-- Q7: City with the most negative contribution margin per night order.
 WITH night_orders AS (
     SELECT city, COUNT(*) AS orders, SUM(variable_cm) AS variable_cm
     FROM orders
@@ -76,7 +76,7 @@ SELECT
 FROM night_orders n
 JOIN city_store_cost c USING (city)
 ORDER BY margin_per_night_order
-LIMIT 1;","[{""city"": ""Hyderabad"", ""margin_per_night_order"": -54.67}]"
+LIMIT 1;","[{""city"": ""Hyderabad"", ""margin_per_night_order"": -52.14}]"
 8,Night repeat rate,85.72%,"-- Q8: Night repeat rate among customers with at least one night order.
 WITH night_customers AS (
     SELECT customer_id, COUNT(*) AS night_orders
