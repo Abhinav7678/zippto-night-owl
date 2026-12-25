@@ -10,7 +10,9 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def execute_answers(output):
+def execute_answers(output, question_number=None):
+    if question_number is not None and question_number not in range(1, 13):
+        raise ValueError("Only question numbers 1-12 are supported")
     text = (ROOT / "analysis/answers.sql").read_text()
     matches = list(re.finditer(r"-- Q(\d+):", text))
     connection = duckdb.connect()
@@ -23,6 +25,8 @@ def execute_answers(output):
     connection.register("quality_audit", pd.read_csv(output / "quality_audit.csv"))
     answers = []
     for i, match in enumerate(matches):
+        if question_number is not None and int(match.group(1)) != question_number:
+            continue
         sql = text[match.start():matches[i+1].start() if i+1 < len(matches) else len(text)].strip()
         result = connection.execute(sql).fetchdf()
         answers.append({"question_number": int(match.group(1)), "query": sql,

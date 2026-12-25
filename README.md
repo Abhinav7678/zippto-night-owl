@@ -41,9 +41,37 @@ full-cost night losses is stable.
 | M5 | `app.py`; six KPIs, four filters, city/store/order drill-down and downloads |
 | M6 | First page of `report/Zippto_Night_Owl_Report.pdf`; generated from data |
 | M7 | Report and AI judgment tab; actual AI mistake and verification boundaries |
-| Bonus | Descriptive daytime demand and randomized daytime-spillover comparison |
+| Bonus | Daytime comparisons, four-week night forecast and predefined-query Ask the Data |
 
-Forecasting and a data chatbot are not implemented.
+## Bonus features
+
+**Night forecast:** forecasts delivered night orders across all four cities for
+23 November-20 December 2026 (the four weeks after the study, not after today's date).
+`src/forecast.py` compares a last-week baseline with a recent four-week mean.
+Rolling-origin validation starts with four training weeks and holds each future
+target out of its own training window. Lowest one-week MAE selects the method;
+ties favour the baseline. Horizon-specific scores and fold details are included.
+The baseline wins: one-week MAE **55.00** orders versus **89.125** for the recent
+mean. It forecasts **3,538 orders/week**, **14,152** over four weeks. This does
+not demonstrate an improvement over the baseline; the baseline is the final model.
+
+The 80%/95% weekly prediction ranges are model-based, not calibrated guarantees.
+The baseline assumes a no-drift random walk with Gaussian independent increments;
+the mean model assumes independent Gaussian recent levels. There are only eight
+weeks, four one-step validation origins and one four-step origin. Model selection
+uses those same folds, so this is not a separate final test. No holiday, capacity
+or changed-promotion effects are identified. Forecasts assume the existing
+store-hours and fee-waiver mix, not the memo's proposed policy. Do not sum weekly
+interval bounds to obtain a total prediction interval.
+
+**Ask the Data:** a deterministic chat for the 12 approved SQL questions, not an
+open-ended LLM. Select a question, type `Q1`-`Q12`, or its exact wording. The app
+executes the corresponding query from `analysis/answers.sql` and shows the result,
+scope and SQL. Unsupported questions and added filters are rejected, not guessed.
+No external API/key, generated SQL or user-input SQL is used. The chat is
+study-wide regardless of sidebar filters and retains only 10 session messages.
+
+After uploading this revision, check both new tabs and downloads in fresh incognito.
 
 ## Run (Python 3.12 tested)
 
@@ -63,6 +91,7 @@ python -m streamlit run app.py
 
 Processed files are included so the dashboard needs no raw-data download.
 Pinned versions are the versions tested in the development environment.
+To regenerate only the forecast from processed data: `python -m src.forecast`.
 
 ## Reproduce from the original challenge files
 
@@ -109,6 +138,8 @@ against independent pandas calculations in `tests/test_revision.py`.
 
 Tests exercise all 12 SQL answers, accounting reconciliation, IST/launch boundaries,
 synthetic zero-order store-nights, and Streamlit widgets including empty filters.
+Bonus tests cover chronological forecast splits, interval arithmetic, zero-order
+weeks, all approved question results, unsupported input and both tab interactions.
 PDF inspection checks that the memo fits one page. These are local checks,
 not proof of public availability or agreement with a hidden answer key.
 Hosted secret-scanning, CodeQL and coordinated review tools were unavailable in

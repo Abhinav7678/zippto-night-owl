@@ -168,10 +168,42 @@ tabulate(read("daytime_bonus"))
 tabulate(read("experiment_extra"))
 paragraph("Customers observed ordering at night are self-selected. Their daytime orders "
           "cannot establish a causal habit effect. The randomized daytime orders/user "
-          "contrast is reported in the test table: its interval includes zero. "
-          "Forecasting and an ask-the-data chat are not implemented or claimed.")
+          "contrast is reported in the test table: its interval includes zero.")
 
 story.append(PageBreak())
+heading("Bonus. Four-week night-demand forecast")
+forecast_meta = json.loads((DATA / "forecast_metadata.json").read_text())
+paragraph(f"As of {forecast_meta['as_of']}. All four cities combined; delivered night "
+          f"orders only. Selected method: {forecast_meta['selected_method']}. "
+          f"Four-week point total: {forecast_meta['four_week_point_total']:,.0f} orders. "
+          "This forecasts the four weeks after the study ends, not after the submission date.")
+tabulate(read("forecast_weekly")[[
+    "week_start", "week_end", "forecast_orders", "lower_80", "upper_80", "lower_95", "upper_95"]])
+paragraph("Backtest: train on weeks 1-4 and predict week 5; advance the training cutoff "
+          "one week at a time through week 7. The baseline predicts the last observed "
+          "week; the alternative predicts the latest four-week mean. Every forecast uses "
+          "only observations available at its origin. Also evaluate horizons 2-4 where "
+          "actuals exist. " + forecast_meta["selection"])
+tabulate(read("forecast_scores")[["method", "horizon", "folds", "mae_orders", "rmse_orders", "wape_pct"]])
+paragraph("MAE and RMSE are orders/week; WAPE is a percentage. Detailed predictions, "
+          "training cutoffs, actuals and interval coverage are in forecast_backtest.csv "
+          "and the dashboard. This is a small retrospective validation, not independent "
+          "proof that the selected model will generalise.")
+paragraph(forecast_meta["interval_method"])
+paragraph(forecast_meta["limitations"])
+paragraph(forecast_meta["total_warning"])
+
+story.append(PageBreak())
+heading("Bonus. Ask the Data")
+paragraph("A deterministic chat interface runs the same 12 approved queries from "
+          "analysis/answers.sql. Select a predefined question, type Q1-Q12 or its exact "
+          "wording. Each answer shows its result table, scope, source and executed SQL. "
+          "Example: Q6 returns Day INR 97.17 and Night INR -21.52 per order. User input "
+          "selects an allowlisted question; it never becomes SQL or a system command. "
+          "Unsupported wording, custom filters and instructions are explicitly rejected. "
+          "No external model or API key is used; this is not an open-ended LLM chatbot. "
+          "Sidebar filters do not apply. The last 10 messages remain only in session state.")
+
 heading("M3. Answer table with executable queries")
 paragraph("SQL setup and complete queries: analysis/answers.sql. Tables are built from "
           "the processed Parquet outputs. Each answer below includes the exact query and "
@@ -199,6 +231,9 @@ paragraph("The Streamlit application contains all six metrics, city/hour-band/we
           "remain study-wide. No-order rates are N/A, never a fabricated 0%. The app is "
           "hosted on Streamlit Community Cloud and was verified in a fresh incognito "
           "session without signing in.")
+paragraph("New bonus tabs are Night forecast and Ask the Data. After publishing this "
+          "revision, verify both tabs and their downloads on the hosted app without login; "
+          "the earlier deployment check does not certify these new additions.")
 heading("M7. AI judgment")
 for block in (OUT/"ai_judgment.md").read_text().split("\n\n"):
     paragraph(" ".join(block.replace("#","").splitlines()))

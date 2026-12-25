@@ -1,6 +1,7 @@
 # Start here: sequential submission guide
 
-This is a revised local build, not an already-deployed submission.
+The mandatory dashboard is deployed. This revision adds two bonus tabs; upload
+the changes and verify those tabs on the hosted app before submission.
 
 ## 1. Download and inspect
 
@@ -68,6 +69,8 @@ Do not submit until every item is true:
 - Dashboard is reachable publicly without login, not localhost.
 - Required metrics, all four filters and drill-down work on the hosted app.
 - Data quality, economics, answers, experiment, memo and AI judgment are accessible.
+- Night forecast shows four future study weeks, backtests and uncertainty assumptions.
+- Ask the Data runs Q6 correctly and rejects an unsupported question without guessing.
 - Report is public, has all answers/queries, and the CFO memo is one page.
 - SQL, displayed numbers and report agree under the documented accounting scenario.
 - You can explain the code, cleaning and experiment uncertainty.
@@ -94,3 +97,5 @@ Explain these without reading a script:
 - Why full-cost margin and incremental variable contribution answer different questions.
 - Why the observed novelty pattern does not prove long-term habits are absent.
 - What AI got wrong and how you corrected it.
+- Why the forecast uses only eight weeks and cannot forecast a change in fee policy.
+- Why Ask the Data is a predefined-query chat, not an open-ended AI model.

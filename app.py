@@ -4,8 +4,10 @@ from pathlib import Path
 
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
 
+from src.ask_data import QUESTIONS, UnsupportedQuestion, answer_question, resolve_question
 from src.economics import summarize
 
 ROOT = Path(__file__).parent
@@ -29,6 +31,11 @@ def load(data_version):
 
 def current_data_version():
     return tuple((path.name, path.stat().st_size, path.stat().st_mtime_ns) for path in DATA_FILES)
+
+
+@st.cache_data
+def approved_answer(number, data_version):
+    return answer_question(f"Q{number}", DATA)
 
 
 def csv(name):
@@ -69,7 +76,8 @@ group_share = assignments.experiment_group.isin(groups).mean()
 summary = summarize(filtered, selected_ledger, ["hour_band"], group_share)
 total_cm = summary.contribution_margin.sum()
 tabs = st.tabs(["Overview", "Unit economics", "Experiment", "Data quality",
-                "12 answers + SQL", "CFO memo", "AI judgment", "Daytime bonus"])
+                "12 answers + SQL", "CFO memo", "AI judgment", "Daytime bonus",
+                "Night forecast", "Ask the Data"])
 
 with tabs[0]:
     count = len(filtered)
@@ -204,4 +212,86 @@ with tabs[7]:
     st.markdown("The randomized comparison below instead measures whether assigning free delivery changes daytime orders per user.")
     st.dataframe(csv("experiment_extra")[["experiment_group","day_orders_per_user"]], hide_index=True)
     st.dataframe(csv("experiment_tests").query("metric == 'day_orders'"), hide_index=True)
-    st.caption("Forecasting and an AI chat are not implemented; they are optional, not claimed.")
+
+with tabs[8]:
+    st.subheader("Four-week night-demand forecast")
+    st.info("Study-wide forecast as of 22 November 2026, not today's date. "
+            "All four cities combined; sidebar filters do not apply.")
+    history = csv("forecast_history")
+    forecast = csv("forecast_weekly")
+    scores = csv("forecast_scores")
+    metadata = json.loads((DATA / "forecast_metadata.json").read_text())
+    st.markdown(f"**Selected method:** {metadata['selected_method']}. "
+                f"**Four-week expected total:** {metadata['four_week_point_total']:,.0f} delivered orders.")
+    st.caption(metadata["selection"])
+    chart = go.Figure()
+    chart.add_scatter(x=history.week_start, y=history.orders, name="Observed", mode="lines+markers")
+    chart.add_scatter(x=forecast.week_start, y=forecast.upper_95, name="95% upper",
+                      line={"width": 0}, hoverinfo="skip", showlegend=False)
+    chart.add_scatter(x=forecast.week_start, y=forecast.lower_95, name="Model-based 95% range",
+                      fill="tonexty", line={"width": 0})
+    chart.add_scatter(x=forecast.week_start, y=forecast.forecast_orders,
+                      name="Forecast", mode="lines+markers", line={"dash": "dash"})
+    chart.update_layout(xaxis_title="Week starting (IST)", yaxis_title="Delivered night orders")
+    st.plotly_chart(chart, width="stretch")
+    st.dataframe(forecast, hide_index=True, width="stretch")
+    st.caption("Bounds are for each individual week. " + metadata["total_warning"])
+    st.subheader("Chronological backtest")
+    st.markdown("Train through week 4 and predict week 5, then roll forward through week 8. "
+                "Compare last-week baseline with the mean of the latest four training weeks. "
+                "No validation target is used in its own training window.")
+    st.dataframe(scores, hide_index=True, width="stretch")
+    st.caption("MAE/RMSE are orders per week; WAPE is a percentage (undefined for all-zero actuals). "
+               "Coverage is observed on very few, overlapping folds, not a reliability guarantee. "
+               "Longer-horizon scores are descriptive; only one-step MAE selects the method.")
+    with st.expander("Training dates, predictions and actuals for every fold"):
+        st.dataframe(csv("forecast_backtest"), hide_index=True)
+    st.warning(metadata["limitations"])
+    with st.expander("Prediction-interval assumptions"):
+        st.write(metadata["interval_method"])
+    st.download_button("Download four-week forecast", forecast.to_csv(index=False).encode(),
+                       "night_forecast.csv", "text/csv")
+    st.download_button("Download forecast backtest", csv("forecast_backtest").to_csv(index=False).encode(),
+                       "night_forecast_backtest.csv", "text/csv")
+
+with tabs[9]:
+    st.subheader("Ask the Data")
+    st.info("A deterministic, predefined-question chat, not a generative AI model. "
+            "No external API, API key or user-written SQL. Answers are study-wide; sidebar filters do not apply.")
+    st.caption("Choose one of the 12 verified questions, type Q1-Q12, or enter its exact wording. "
+               "Custom questions, added filters and conversational follow-ups are explicitly rejected.")
+    if "data_chat" not in st.session_state:
+        st.session_state.data_chat = []
+    if st.button("Clear conversation", key="clear_data_chat"):
+        st.session_state.data_chat = []
+    with st.form("approved_question"):
+        selected_question = st.selectbox(
+            "Supported questions", list(QUESTIONS), index=5,
+            format_func=lambda number: f"Q{number}: {QUESTIONS[number]}", key="ask_preset")
+        submitted = st.form_submit_button("Ask selected question")
+    typed = st.chat_input("Type Q1-Q12 or an exact supported question", key="ask_prompt", max_chars=250)
+    if submitted or typed:
+        prompt = f"Q{selected_question}" if submitted else typed
+        st.session_state.data_chat = (st.session_state.data_chat + [prompt])[-10:]
+    query_files = (ROOT / "analysis/answers.sql", DATA / "quality_audit.csv")
+    query_version = current_data_version() + tuple(
+        (path.name, path.stat().st_size, path.stat().st_mtime_ns) for path in query_files)
+    for prompt in st.session_state.data_chat:
+        with st.chat_message("user"):
+            st.text(prompt)
+        with st.chat_message("assistant"):
+            try:
+                question_number = resolve_question(prompt)
+            except UnsupportedQuestion as error:
+                st.warning(str(error))
+                continue
+            answer = approved_answer(question_number, query_version)
+            st.markdown(f"**{answer['question']}**")
+            st.caption(answer["scope"])
+            st.dataframe(pd.DataFrame(answer["result"]), hide_index=True, width="stretch")
+            if answer["caveat"]:
+                st.caption(answer["caveat"])
+            with st.expander("Source and executed SQL"):
+                st.caption("Source: analysis/answers.sql, executed against processed project data.")
+                st.code(answer["query"], language="sql")
+    st.caption("The last 10 messages are retained in this browser session; no chat transcript is saved by this app.")

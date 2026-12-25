@@ -641,10 +641,12 @@ def build_analysis(input_dir: Path, output_dir: Path) -> None:
         from .extended_analysis import extend_analysis
         from .economics import summarize
         from .sql_answers import export_answers
+        from .forecast import export_forecast
     else:
         from extended_analysis import extend_analysis
         from economics import summarize
         from sql_answers import export_answers
+        from forecast import export_forecast
     extend_analysis(delivered, assignments, customers, store_nights, output_dir)
     bands = summarize(post, store_nights, ["hour_band"])
     bands.to_csv(output_dir / "band_summary.csv", index=False)
@@ -657,6 +659,7 @@ def build_analysis(input_dir: Path, output_dir: Path) -> None:
     answers.loc[answers.question_number.eq(7), "answer"] = f"{worst.city}: INR {worst.margin_per_order:,.2f}"
     answers.to_csv(output_dir / "answers.csv", index=False)
     export_answers(output_dir)
+    export_forecast(output_dir)
 
 
 def parse_args() -> argparse.Namespace:

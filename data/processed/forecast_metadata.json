@@ -1,0 +1,14 @@
+{
+  "as_of": "2026-11-22",
+  "selected_method": "Last week (baseline)",
+  "selection": "Lowest rolling-origin one-week MAE; baseline wins ties.",
+  "training_weeks": 8,
+  "four_week_point_total": 14152.0,
+  "interval_method": "Baseline: a no-drift random walk with independent Gaussian weekly increments; sigma is the RMS of all training first differences. Half-width = t_quantile(n-1) * sigma * sqrt(horizon). Recent mean: independent Gaussian weekly levels in the latest four weeks; half-width = t_quantile(3) * sample_sd * sqrt(1+1/4). Bounds are rounded outward and floored at zero. These strong assumptions are unverified with eight weeks; flat histories can produce zero-width ranges.",
+  "limitations": "Only eight post-launch weeks are available: four one-week validation origins and just one four-week origin. Model selection and reported performance use the same small validation sample, not a separate final test set. The 80% and 95% ranges are pointwise, model-based prediction intervals, not empirically calibrated coverage or confidence intervals for the mean. They exclude uncertainty about model selection, promotions, holidays and capacity changes. Forecasts describe delivered night orders across all four cities, not unmet demand, and assume the same stores, operating hours and fee-waiver mix. They do not forecast the effect of the CFO memo's proposed policy.",
+  "total_warning": "Do not sum weekly interval bounds to infer a 95% total interval.",
+  "input_sha256": {
+    "orders_analysis.parquet": "3ccd7d615c0e5d04031cc7832ab524d866f382f4ac768709104dc14107ac2e6b",
+    "store_night_ledger.parquet": "7ef700999c1eb4dc6c0e9533f203e2d7860f9ae7184929dc888df6fbd2d3372e"
+  }
+}
